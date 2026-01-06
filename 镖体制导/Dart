@@ -1,0 +1,86 @@
+import sensor, image, time, math
+import gc
+from machine import UART
+
+
+sensor.reset()
+sensor.set_pixformat(sensor.RGB565)
+sensor.set_framesize(sensor.QVGA)
+EXPOSURE_TIME_SCALE = 0.06
+sensor.set_auto_gain(False)
+sensor.set_auto_whitebal(False)
+current_exposure_time_in_microseconds = sensor.get_exposure_us()
+sensor.set_auto_exposure(False, \
+    exposure_us = int(current_exposure_time_in_microseconds * EXPOSURE_TIME_SCALE))
+clock = time.clock()
+sensor.skip_frames(time = 500)
+thresholds = (54, 100, -48, 127, -61, 23)
+crop_x = 67
+crop_y = 82
+crop_w = 203
+crop_h = 159
+roi = (crop_x, crop_y, crop_w, crop_h)
+uart = UART(3,115200)
+uart.init(115200, bits=8, parity=None, stop=1)
+def find_max_circle(blobs):
+    max_size = 0
+    max_circle_blob = None
+    for blob in blobs:
+        if is_circle(blob):
+            size = blob[2] * blob[3]
+            if size > max_size:
+                max_circle_blob = blob
+                max_size = size
+
+    return max_circle_blob
+
+def is_circle(blob):
+    area = blob.pixels()
+    perimeter = blob.perimeter()
+    if area > 0 and perimeter > 0:
+        circularity = (perimeter ** 2) / (4 * math.pi * area)
+        return circularity < 2.4
+    return False
+gc.enable()
+while(True):
+    try:
+        clock.tick()
+        img = sensor.snapshot()
+        img.lens_corr(strength = 0.5, zoom = 2, x_corr=-0.0349, y_corr=0.0830)
+        blobs = img.find_blobs([thresholds],
+                              merge=True,
+                              roi=roi,
+                              pixels_threshold=100,
+                              area_threshold=100)
+        if blobs:
+            blob = find_max_circle(blobs)
+            if blob:
+                img.draw_rectangle(roi, color=(0, 255, 0))
+                radius = max(blob[2], blob[3])
+                img.draw_circle(blob.cx(), blob.cy(), radius, color=(255, 0, 0), thickness=1)
+                img.draw_cross(blob.cx(), blob.cy(), color=(255, 0, 0), size=10)
+                area = blob.pixels()
+                perimeter = blob.perimeter()
+                circularity = (perimeter ** 2) / (4 * math.pi * area) if area > 0 else 0
+                img.draw_string(10, 10, "FPS: {:.1f}".format(clock.fps()), color=(255, 0, 0))
+                img.draw_string(10, 25, "Circ: {:.2f}".format(circularity), color=(255, 0, 0))
+                img.draw_string(10, 225, "({}, {})".format(blob.cx(), blob.cy()), color=(255, 0, 0))
+                x = blob.cx()
+                y = blob.cy()
+                print("圆形目标: ({}, {}), 圆形度: {:.2f}".format(x, y, circularity))
+                FH = bytearray([0xb3, 0xb4, x, y, 0x01, 0x01, 0xb5, 0xb6])
+                uart.write(FH)
+
+            else:
+                FH = bytearray([0xb3, 0xb4, 0xFF, 0xFF, 0x00, 0x00, 0xb5, 0xb6])
+                uart.write(FH)
+        else:
+            FH = bytearray([0xb3, 0xb4, 0xFF, 0xFF, 0x00, 0x00, 0xb5, 0xb6])
+            uart.write(FH)
+        if clock.fps() < 5:
+            gc.collect()
+
+    except Exception as e:
+        print("错误:", e)
+        gc.collect()
+        time.sleep_ms(100)

@@ -1,0 +1,11 @@
+# ninja log v6
+2	1692	1750954711424001619	CMakeFiles/greenLight.dir/src/Test.cpp.o	582623b221f1d4b8
+2	11	1750954711424001619	CMakeFiles/greenLight.dir/src/General/General.cpp.o	3d1832cabdfdfcee
+3	1098	1750954711424001619	CMakeFiles/greenLight.dir/src/HikCamera/HikCamera.cpp.o	2a2b60f0a51cf189
+3	1759	1750954711424001619	CMakeFiles/greenLight.dir/src/Detection/GreenLight.cpp.o	a6a3e61c45ef64e1
+3	1285	1750954711424001619	CMakeFiles/greenLight.dir/src/Port/Port.cpp.o	95af829c77ad2d3
+3	1889	1750954711424001619	CMakeFiles/greenLight.dir/src/Image/Image.cpp.o	c93b074ec9762e5d
+0	42	1765515773492005281	build.ninja	4d8d288008cfeec0
+1889	2147	1750954713312001690	greenLight	8fa2527e8aebf6e8
+3	141	1750954711424001619	CMakeFiles/greenLight.dir/src/Port/CRC_Check.cpp.o	bb5b73a2ec09bbbd
+3	567	1750954711424001619	CMakeFiles/greenLight.dir/src/Port/serialport.cpp.o	373739f42ea54ff6
